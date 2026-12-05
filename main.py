@@ -1,64 +1,80 @@
 import json,math,os
-R=range;N='insufficient_data'
-def Q(a,q):
- a=sorted(a);n=len(a);p=q*(n-1);i=int(p)
- return a[i]+(a[min(i+1,n-1)]-a[i])*(p-i)
-def S(T,V):
- x=[math.log(v)for v in V];n=len(x);s=sorted(x);t=T;v=x
- g,i=max((s[i+1]-s[i],i)for i in R(n-1))
- if g>=.35 and 2<i<n-5:
-  h=(s[i]+s[i+1])/2;L=[j for j in R(n)if x[j]<=h];H=[j for j in R(n)if x[j]>h]
-  u=[j for j in L if T[j]>T[H[-1]]and x[j]>s[i+1]-.6]
-  if not(T[L[-1]]<T[H[0]]and T[H[-1]]-T[H[0]]>=14 and(g<1 and len(L)>=6 and T[L[-1]]-T[L[0]]>=10 or g<1.6 and len(L)>=15 and len(H)>=15 and T[L[-1]]-T[L[0]]>=14))and not(len(u)>=3 and T[u[-1]]-T[u[0]]>=5)and((i+1)/n<=.65 or g>=1):
-   t=[T[j]for j in H];v=[x[j]for j in H]
- m=len(t)
- if m<15 or t[-1]-t[0]<14:return N,None
- H=[v[i*m//12:(i+1)*m//12]for i in R(12)]
- l=[Q(c,.25)for c in H];E=Q(l[:4],.5);F=Q(l[-4:],.5);D=F-E
- G=min(Q([Q(h,.75)for h in H[:4]],.5),Q(v,.75))
- f=[abs(v[i+1]-v[i])for i in R(m-1)if t[i+1]-t[i]<3]
- M=max(.12,(2.62*Q(f,.5)if f else .25)/(m/12)**.5)
- y=[Q(v[max(0,i-2):i+3],.5)for i in R(m)]
- X=[0.]
- for z in v:X+=X[-1]+z,
- def P(k):return(t[k-1]+t[k])/2 if k else t[k]
- z=0
- while z<m and v[m-1-z]>G+M:z+=1
- if 2<=z<=5:
-  e=t[m-z]
-  if m>z and t[-1]-(t[m-z-1]+e)/2<7 and not any(all(q>E+M for q in l[i:i+3])for i in R(9))and max(l[:-1])<Q(v[m-z:],.5)-M/2 and v[-1]>=G+.3*(v[m-z]-G):return N,None
+from statistics import median as D
+R=range;I="insufficient_data"
+def q(x,p):
+ x=sorted(x);i=(len(x)-1)*p;a=int(i);b=min(a+1,len(x)-1);return x[a]+(x[b]-x[a])*(i-a)
+def S(t,v):
+ lv=[math.log(x) for x in v];n=len(lv)
+ sv=sorted(lv);g,gi=max((sv[i+1]-sv[i],i) for i in R(n-1))
+ at,av=t,lv
+ if g>=0.35:
+  th=(sv[gi]+sv[gi+1])/2
+  lo=[(t[i],lv[i]) for i in R(n) if lv[i]<=th];hi=[(t[i],lv[i]) for i in R(n) if lv[i]>th]
+  lt=[x[0] for x in lo];ht=[x[0] for x in hi]
+  ok=len(hi)>=4 and len(lo)<=0.97*n
+  if ok and lo and hi:
+   if max(lt)<min(ht) and len(lo)>=6 and lt[-1]-lt[0]>=10 and ht[-1]-ht[0]>=14:ok=False
+   mh=max(ht);af=[x for x in lt if x>mh]
+   if len(af)>=6 and af[-1]-af[0]>=10 and min(ht)>min(lt):ok=False
+  if ok:at=ht;av=[x[1] for x in hi]
+ m=len(av)
+ if m<15 or at[-1]-at[0]<14:return I,None
+ sm=[D(av[max(0,i-2):i+3]) for i in R(m)]
+ res=[av[i]-sm[i] for i in R(m)];mr=D(res)
+ thr=max(4*1.4826*D([abs(r-mr) for r in res]),0.11)
+ cl=[q(av[i*m//12:(i+1)*m//12],.25) for i in R(12)]
+ bs=D(cl[:4]);fn=D(cl[8:]);dl=fn-bs
+ eh=q(av[:m//2],.75)
+ E=lambda i:sm[i]>bs+thr
+ tl=0
+ for i in R(m-1,-1,-1):
+  if E(i):tl+=1
+  else:break
+ if 2<=tl<=5:
+  ft=at[m-tl];lp=at[m-tl-1] if m-tl>0 else at[0]
+  if at[-1]-(lp+ft)/2<7:
+   if D(av[m-tl:])<=eh+thr or (ft-lp>10 and av[-1]<av[m-tl]-thr):pass
+   elif dl>thr and m-tl>=22:pass
+   else:return I,None
  i=0
  while i<m:
-  if y[i]>G+M:
+  if E(i):
    j=i
-   while j+1<m and y[j+1]>G+M:j+=1
-   if j-i>=3 and t[j]-t[i]>=1.8:
-    Z=max(v[i:j+1]);o=[y[k]for k in R(j+1,m)if t[k]<=t[j]+21]
-    if Z-G>M and o and Q(o,.5)<G+.6*(Z-G)and D<=max(M,.55*(Z-E)):
-     k=i
-     while k and y[k-1]>G+.4*M and i-k<4:k-=1
-     return'spike_recovery',P(k)
-   i=j+1
+   while j<m and E(j):j+=1
+   pk=max(sm[i:j])
+   if j-i>=2 and at[j-1]-at[i]>=1 and any(sm[k]<=bs+thr for k in R(j,m)) and fn<=bs+0.5*(pk-bs) and i>=6 and at[i]-at[0]>=10 and at[-1]-at[i]>=14:
+    k=i
+    while k>0 and sm[k-1]>bs+thr:k-=1
+    return "spike_recovery",(at[k-1]+at[k])/2 if k>0 else at[k]
+   i=j
   else:i+=1
- if D<=M:return'no_change',None
- s0=min(R(4,m-2),key=lambda s:-X[s]**2/s-(X[m]-X[s])**2/(m-s));o=t[s0]
- w=(next((t[i*m//12]for i in R(12)if l[i]>=E+.9*D),t[-1])-o)/(t[-1]-o)
- k15=max([k for k in R(m)if t[k]<=t[-1]-15]or[0])
- if w<=.45 and y[-1]-y[k15]<=.5*M:
-  j=s0
-  while j and y[j-1]>E+.35*D and t[s0]-t[j-1]<=12:j-=1
-  return'step_stable',P(j)
- r=m/(t[-1]-t[0]);K=max(3,min(int(3*r),m//10+1));U=max(5,min(int(10*r),m//3+1));h=max(.3*D/(t[-1]-t[0]),.004);on=None
- for i in R(3,m):
-  a=max(0,i-K);b=min(m-1,i+K)
-  if(y[b]-y[a])/(t[b]-t[a])>h and y[i]<E+.35*D:
-   j=min(i+U,m-1)
-   if y[j]-y[i]>.25*D and(y[j]-y[i])/(t[j]-t[i])>h:on=P(i);break
- if on is None:on=P(s0)
- return'sustained_rise',on
-if __name__=='__main__':
- I=os.getenv('MAKEFUN_INPUT_DIR','/input');O=os.getenv('MAKEFUN_OUTPUT_DIR','/output');os.makedirs(O,exist_ok=True)
- for f in os.listdir(I):
-  if f[-3:]=='.in':
-   d=json.loads(open(I+'/'+f).readline());L,on=S(d['timestamps'],d['values'])
-   open(O+'/'+f[:-3]+'.out','w').write(json.dumps({'label':L,'onset_time':on and round(on,4)})+'\n')
+ if dl<=thr:return "no_change",None
+ P=[0.0];P2=[0.0];Pt=[0.0];Ptt=[0.0];Pty=[0.0]
+ for x,y in zip(at,sm):
+  P.append(P[-1]+y);P2.append(P2[-1]+y*y);Pt.append(Pt[-1]+x);Ptt.append(Ptt[-1]+x*x);Pty.append(Pty[-1]+x*y)
+ def ss(a,b):
+  s=P[b]-P[a];return (P2[b]-P2[a])-s*s/(b-a)
+ def sl(a,b):
+  n2=b-a;sy=P[b]-P[a];st2=Pt[b]-Pt[a];dn=(Ptt[b]-Ptt[a])-st2*st2/n2
+  return ss(a,b)-((Pty[b]-Pty[a])-st2*sy/n2)**2/dn if dn>0 else ss(a,b)
+ s=min(R(6,m-6),key=lambda k:ss(0,k)+ss(k,m))
+ a=s
+ while a>0 and sm[a-1]>bs+0.5*thr:a-=1
+ b=s
+ while b<m-1 and sm[b]<fn-0.5*thr:b+=1
+ if at[b]-at[a]<=max(7,0.25*(at[-1]-at[a])) and cl[11]-cl[8]<=thr:
+  k=s
+  while k>0 and sm[k-1]>bs+thr:k-=1
+  return "step_stable",(at[k-1]+at[k])/2 if k>0 else at[k]
+ k=min(R(6,m-6),key=lambda i:sl(0,i)+sl(i,m))
+ lv2=bs+0.2*dl;j=m-1
+ while j>0 and sm[j]>lv2:j-=1
+ return "sustained_rise",min((at[k-1]+at[k])/2,(at[j]+at[j+1])/2 if j<m-1 else at[j])
+idir=os.getenv("MAKEFUN_INPUT_DIR","/input");odir=os.getenv("MAKEFUN_OUTPUT_DIR","/output")
+os.makedirs(odir,exist_ok=True)
+for f in sorted(os.listdir(idir)):
+ if not f.endswith(".in"):continue
+ try:
+  d=json.load(open(os.path.join(idir,f)));lab,on=S(d["timestamps"],d["values"])
+ except Exception:lab,on="no_change",None
+ open(os.path.join(odir,f[:-3]+".out"),"w").write(json.dumps({"label":lab,"onset_time":on})+"\n")
